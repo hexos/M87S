@@ -1,12 +1,31 @@
 #!/bin/sh
-# 我们的 src-git feed（qmodem）只在构建期用来取源码，上游快照站没有对应的二进制仓库，
-# 但 include/feeds.mk 会给每个启用的 feed 生成一条 APK 源，导致 apk update 报
-# "unexpected end of file"。首次启动把这条源去掉；其余源（含你自建的）不动。
+# 我们的 src-git feed（qmodem、passwall_luci、passwall_packages）只在构建期用来取源码，
+# 上游快照站并没有对应的二进制仓库；但 include/feeds.mk 会给每个启用的 feed 生成一条
+# APK 源，于是 apk update 对每条都报 HTTP 404，最后以退出码 2 失败。
+#
+# 这里不硬编码具体 feed 名，而是按「上游官方 feed 白名单」过滤：只保留
+# base / luci / packages / routing / telephony / video，
+# 其余形如 .../<arch>/<feed>/packages.adb 的条目一律删掉。
+# 用户自建的源请放在 customfeeds.list，不受本脚本影响。
+
 F=/etc/apk/repositories.d/distfeeds.list
 [ -f "$F" ] || exit 0
 
-grep -q '/qmodem/packages.adb' "$F" || exit 0
-
 tmp="$F.new"
-awk 'index($0, "/qmodem/packages.adb") == 0' "$F" > "$tmp" && mv "$tmp" "$F"
+awk '
+function official(f) {
+  return f == "base" || f == "luci" || f == "packages" ||
+         f == "routing" || f == "telephony" || f == "video"
+}
+{
+  line = $0
+  sub(/^[ \t]+/, "", line)
+  if (line ~ /^#/ || line == "") { print; next }
+  n = split(line, p, "/")
+  if (n >= 2 && p[n] ~ /\.adb(\.sig)?$/) {
+    if (!official(p[n-1])) next
+  }
+  print
+}' "$F" > "$tmp" && mv "$tmp" "$F"
+
 exit 0
