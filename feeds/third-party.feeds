@@ -1,0 +1,5 @@
+# 项目默认启用的第三方 OpenWrt feeds。
+# 格式：src-git <feed-name> <repo-url>;<branch-or-tag>
+
+# QModem：蜂窝模组管理与拨号（含 qmodem / luci-app-qmodem-next 等包）
+src-git qmodem https://github.com/FUjr/QModem.git;main

@@ -1,0 +1,37 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: hexos <hexos@users.noreply.github.com>
+Date: Thu, 3 Dec 2026 20:00:00 +0800
+Subject: [PATCH] USB: core: quirks: disable LPM for WCH CH634 USB3 hub
+
+The MangoPi M87X carries a WCH CH634 4-port USB3.2 Gen1 hub. It
+enumerates as 1a86:80a0 on the USB2 side and 1a86:80a1 on the USB3
+side (per the CH634 datasheet, A0h is the USB2.0 PID and A1h is the
+USB3.0 PID).
+
+With U1/U2 link states enabled, the CH634 SuperSpeed uplink drops off
+shortly after enumeration on the MT7987 xHCI controller, and the
+following re-enumeration wedges the command ring:
+
+  xhci_hcd 11200000.usb: xHCI host not responding to stop endpoint command
+  xhci_hcd 11200000.usb: HC died; cleaning up
+
+That takes the whole bus down, including the 5G modem behind the hub.
+Mark both hub personalities with USB_QUIRK_NO_LPM so usb_enable_lpm()
+skips them and the uplink stays in U0, matching what the kernel already
+does for the VIA Labs VL817 hubs.
+
+--- a/drivers/usb/core/quirks.c
++++ b/drivers/usb/core/quirks.c
+@@ -504,6 +504,12 @@
+ 	{ USB_DEVICE(0x1a0a, 0x0200), .driver_info =
+ 			USB_QUIRK_LINEAR_UFRAME_INTR_BINTERVAL },
+ 
++	/* WCH CH634 4-port USB3 hub (USB2 side 80a0h / USB3 side 80a1h);
++	 * U1/U2 entry makes the SuperSpeed uplink drop off some xHCs.
++	 */
++	{ USB_DEVICE(0x1a86, 0x80a0), .driver_info = USB_QUIRK_NO_LPM },
++	{ USB_DEVICE(0x1a86, 0x80a1), .driver_info = USB_QUIRK_NO_LPM },
++
+ 	/* Terminus Technology Inc. Hub */
+ 	{ USB_DEVICE(0x1a40, 0x0101), .driver_info = USB_QUIRK_HUB_SLOW_RESET },
+ 

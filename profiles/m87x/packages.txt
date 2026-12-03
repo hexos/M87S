@@ -1,0 +1,152 @@
+# ============================================================
+# Widora MangoPi M87X - 软件包配置
+# 每行一个软件包；前面加 "-" 表示强制禁用；CONFIG_ 开头原样写入。
+# ============================================================
+
+# LuCI 网页管理界面
+luci
+luci-base
+luci-ssl
+luci-compat
+# 语言总开关：翻译包是 HIDDEN 的，只能靠这个符号启用
+CONFIG_LUCI_LANG_zh_Hans=y
+luci-i18n-base-zh-cn
+
+# 主题（argon 来自 feeds/package-sources.conf 的 jerrykuku 源码包）
+luci-theme-argon
+luci-app-argon-config
+luci-i18n-argon-config-zh-cn
+
+# Firewall4 / nftables
+firewall4
+nftables-json
+kmod-nft-core
+kmod-nft-nat
+kmod-nft-fib
+kmod-nft-offload
+kmod-nft-socket
+kmod-nft-tproxy
+kmod-inet-diag
+
+# TCP 拥塞控制
+kmod-tcp-bbr
+kmod-sched
+
+# 网页终端与常用工具
+ttyd
+luci-app-ttyd
+curl
+wget-ssl
+ca-bundle
+ca-certificates
+ip-full
+tc-full
+openssh-sftp-server
+ethtool
+htop
+nano
+usbutils
+pciutils
+lsblk
+
+# 存储（TF 卡 / M.2 NVMe SSD）
+block-mount
+kmod-scsi-core
+kmod-usb-storage
+kmod-usb-storage-uas
+kmod-nvme
+kmod-fs-ext4
+kmod-fs-vfat
+kmod-fs-exfat
+kmod-fs-f2fs
+e2fsprogs
+mkf2fs
+dosfstools
+f2fs-tools
+
+# USB 串口 / AT 口 / 5G 模组
+kmod-usb-serial
+kmod-usb-serial-option
+kmod-usb-serial-wwan
+kmod-usb-acm
+kmod-usb-wdm
+kmod-usb-net
+kmod-usb-net-cdc-mbim
+kmod-usb-net-cdc-ncm
+kmod-usb-net-rndis
+kmod-usb-net-cdc-ether
+kmod-usb-net-huawei-cdc-ncm
+kmod-usb-net-rtl8152
+uqmi
+umbim
+comgt
+comgt-ncm
+wwan
+-luci-proto-qmi
+-luci-proto-mbim
+
+# QModem 蜂窝模组管理与拨号（feed: FUjr/QModem）
+qmodem
+qmodem-smsd
+luci-app-qmodem-next
+# 旧版界面与 next 互斥，明确禁用
+-luci-app-qmodem
+-qmodem_monitor
+-sms-forwarder
+-sms-tool
+-modemmanager
+-luci-proto-modemmanager
+
+# eBPF / 流控辅助
+bpftool-full
+kmod-sched-core
+kmod-sched-bpf
+kmod-ifb
+kmod-tun
+
+# ============================================================
+# 代理插件：OpenClash + Passwall
+# ============================================================
+# OpenClash（源码来自 feeds/package-sources.conf，单包克隆）
+# 依赖：dnsmasq-full / bash / curl / ip-full / ruby / ruby-yaml / kmod-tun / unzip
+luci-app-openclash
+
+# Passwall（feed: passwall_luci + passwall_packages，见 feeds/priority.feeds）
+luci-app-passwall
+
+# Passwall 的透明代理与核心选择（显式打开，避免只靠 Kconfig 默认推导）
+CONFIG_PACKAGE_luci-app-passwall_Nftables_Transparent_Proxy=y
+CONFIG_PACKAGE_luci-app-passwall_INCLUDE_Xray=y
+CONFIG_PACKAGE_luci-app-passwall_INCLUDE_SingBox=y
+CONFIG_PACKAGE_luci-app-passwall_INCLUDE_Shadowsocks_Rust_Client=y
+CONFIG_PACKAGE_luci-app-passwall_INCLUDE_ShadowsocksR_Libev_Client=y
+CONFIG_PACKAGE_luci-app-passwall_INCLUDE_Simple_Obfs=y
+CONFIG_PACKAGE_luci-app-passwall_INCLUDE_Geoview=y
+CONFIG_PACKAGE_luci-app-passwall_INCLUDE_Hysteria=y
+CONFIG_PACKAGE_luci-app-passwall_INCLUDE_V2ray_Geodata=y
+
+# Passwall / OpenClash 的共同运行依赖
+# dnsmasq-full 与基础版 dnsmasq 互斥：启用 full（支持 ipset/nftset），禁用基础版
+dnsmasq-full
+-dnsmasq
+bash
+unzip
+ip-full
+kmod-tun
+kmod-inet-diag
+ruby
+ruby-yaml
+coreutils
+coreutils-base64
+coreutils-nohup
+coreutils-timeout
+chinadns-ng
+dns2socks
+microsocks
+tcping
+lyaml
+nftables
+kmod-nft-socket
+kmod-nft-nat
+kmod-nf-reject
+kmod-nf-reject6

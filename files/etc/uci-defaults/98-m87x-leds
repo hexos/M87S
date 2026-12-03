@@ -1,0 +1,41 @@
+#!/bin/sh
+# 首次启动：把网口 PHY LED 的 netdev 触发绑定到物理口 eth0/eth1。
+# 内核从 DTS 创建 LED 时默认绑到 br-lan（网桥），网桥没有 carrier，导致不亮。
+#
+# 每个网口有两个灯窗：绿色（LED0）做 link + 收发闪烁，琥珀色（LED1）做 link 常亮。
+# LED1 必须由 DTS 声明（mdio-bus:XX:leds/led@1）才会注册成 LED 设备，
+# 否则 PHY 只会按上电 strapping 的默认配置走，表现为「只亮一个灯」。
+uci -q delete system.led_lan
+uci set system.led_lan='led'
+uci set system.led_lan.name='LAN'
+uci set system.led_lan.sysfs='mdio-bus:07:green:lan'
+uci set system.led_lan.trigger='netdev'
+uci set system.led_lan.dev='eth0'
+uci set system.led_lan.mode='link tx rx'
+
+uci -q delete system.led_lan_link
+uci set system.led_lan_link='led'
+uci set system.led_lan_link.name='LAN 黄灯'
+uci set system.led_lan_link.sysfs='mdio-bus:07:amber:lan'
+uci set system.led_lan_link.trigger='netdev'
+uci set system.led_lan_link.dev='eth0'
+uci set system.led_lan_link.mode='link'
+
+uci -q delete system.led_wan
+uci set system.led_wan='led'
+uci set system.led_wan.name='WAN'
+uci set system.led_wan.sysfs='mdio-bus:0f:green:wan'
+uci set system.led_wan.trigger='netdev'
+uci set system.led_wan.dev='eth1'
+uci set system.led_wan.mode='link tx rx'
+
+uci -q delete system.led_wan_link
+uci set system.led_wan_link='led'
+uci set system.led_wan_link.name='WAN 黄灯'
+uci set system.led_wan_link.sysfs='mdio-bus:0f:amber:wan'
+uci set system.led_wan_link.trigger='netdev'
+uci set system.led_wan_link.dev='eth1'
+uci set system.led_wan_link.mode='link'
+
+uci commit system
+exit 0

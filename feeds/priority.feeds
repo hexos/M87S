@@ -1,0 +1,12 @@
+# 需要**插到 feeds.conf.default 最前面**的第三方 feeds。
+#
+# 为什么必须在前：OpenWrt 的 ./scripts/feeds install 按 feeds.conf 顺序处理，
+# 同名包先出现的优先。Passwall 官方要求它的 packages feed 位于顶部，
+# 以覆盖官方 packages feed 里过时/不兼容的 xray-core、sing-box、chinadns-ng 等同名包。
+#
+# 格式：src-git <feed-name> <repo-url>;<branch-or-tag>
+
+# Passwall 依赖的代理核心/工具（xray-core、sing-box、geoview、chinadns-ng 等）
+src-git passwall_packages https://github.com/Openwrt-Passwall/openwrt-passwall-packages.git;main
+# Passwall 的 LuCI 主程序（luci-app-passwall）
+src-git passwall_luci https://github.com/Openwrt-Passwall/openwrt-passwall.git;main

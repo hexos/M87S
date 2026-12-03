@@ -1,0 +1,269 @@
+// SPDX-License-Identifier: (GPL-2.0 OR MIT)
+/*
+ * Copyright (C) 2025 Widora
+ *
+ * Device Tree for Widora MangoPi M87X (MediaTek MT7987A).
+ *
+ * 板级信息从 vendor 固件中的 DTB 反编译还原，并适配到 openwrt/openwrt mainline
+ * 的 mt7987.dtsi / mt7987a.dtsi 结构：
+ *   - LAN  : gmac0 -> HSGMII(2500base-x) -> RTL8221 2.5G PHY（MDIO 地址 7）
+ *   - WAN  : gmac1 -> internal 2.5G PHY（MDIO 地址 15）
+ *   - SD   : mmc0（4bit，vmmc/vqmmc = 3.3V）
+ *   - SPI NOR(4MB)：spi2，分区 bl2/fip/factory/u-boot-env
+ *   - 双 M.2 M-Key：pcie0 / pcie1（Gen3 x1）
+ *   - USB3：ssusb + tphyu3port0
+ *   - 风扇：pwm2_0，冷却等级 50/100/150/200/255
+ */
+
+/dts-v1/;
+#include "mt7987a.dtsi"
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/input/input.h>
+#include <dt-bindings/leds/common.h>
+
+/ {
+	model = "MangoPi M87X";
+	compatible = "widora,mangopi-m87x",
+		     "mediatek,mt7987a", "mediatek,mt7987";
+
+	aliases {
+		led-boot = &led_sys;
+		led-failsafe = &led_sys;
+		led-running = &led_sys;
+		led-upgrade = &led_sys;
+		serial0 = &uart0;
+	};
+
+	chosen {
+		bootargs = "console=ttyS0,115200n1 earlycon=uart8250,mmio32,0x11000000 \
+			    root=PARTLABEL=rootfs rootwait usbcore.autosuspend=-1";
+		stdout-path = "serial0:115200n8";
+	};
+
+	reg_3p3v: regulator-3p3v {
+		compatible = "regulator-fixed";
+		regulator-name = "fixed-3.3V";
+		regulator-min-microvolt = <3300000>;
+		regulator-max-microvolt = <3300000>;
+		regulator-boot-on;
+		regulator-always-on;
+	};
+
+	gpio-keys {
+		compatible = "gpio-keys";
+
+		reset {
+			label = "reset";
+			linux,code = <KEY_RESTART>;
+			gpios = <&pio 1 GPIO_ACTIVE_LOW>;
+			debounce-interval = <10>;
+		};
+	};
+
+	gpio-leds {
+		compatible = "gpio-leds";
+
+		led_net: net {
+			label = "green:net";
+			gpios = <&pio 10 GPIO_ACTIVE_LOW>;
+		};
+
+		led_sys: sys {
+			label = "green:sys";
+			gpios = <&pio 11 GPIO_ACTIVE_LOW>;
+		};
+	};
+};
+
+&fan {
+	pwms = <&pwm 2 50000 0>;
+	cooling-levels = <50 100 150 200 255>;
+	status = "okay";
+};
+
+&gmac0 {
+	phy-mode = "2500base-x";
+	phy-handle = <&phy7>;
+	status = "okay";
+};
+
+&gmac1 {
+	phy-mode = "internal";
+	phy-handle = <&phy15>;
+	status = "okay";
+};
+
+&i2c0 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&i2c0_pins>;
+	status = "okay";
+};
+
+&mdio {
+	/* 内置 2.5G Ethernet PHY（WAN） */
+	phy15: phy@15 {
+		compatible = "ethernet-phy-ieee802.3-c45";
+		reg = <15>;
+		pinctrl-names = "i2p5gbe-led";
+		pinctrl-0 = <&i2p5gbe_led0_pins>, <&i2p5gbe_led1_0_pins>;
+
+		leds {
+			#address-cells = <1>;
+			#size-cells = <0>;
+
+			/* 绿色：link 状态，有收发时闪烁 */
+			led@0 {
+				reg = <0>;
+				function = LED_FUNCTION_WAN;
+				color = <LED_COLOR_ID_GREEN>;
+			};
+
+			/* 琥珀色：link 常亮（第二个灯窗） */
+			led@1 {
+				reg = <1>;
+				function = LED_FUNCTION_WAN;
+				color = <LED_COLOR_ID_AMBER>;
+			};
+		};
+	};
+
+	/* RTL8221B 2.5G PHY（LAN） */
+	phy7: phy@7 {
+		compatible = "ethernet-phy-ieee802.3-c45";
+		reg = <7>;
+		reset-assert-us = <100000>;
+		reset-deassert-us = <100000>;
+		reset-gpios = <&pio 42 GPIO_ACTIVE_LOW>;
+		realtek,aldps-enable;
+
+		leds {
+			#address-cells = <1>;
+			#size-cells = <0>;
+
+			/* 绿色：link 状态，有收发时闪烁 */
+			led@0 {
+				reg = <0>;
+				function = LED_FUNCTION_LAN;
+				color = <LED_COLOR_ID_GREEN>;
+			};
+
+			/* 琥珀色：link 常亮（第二个灯窗） */
+			led@1 {
+				reg = <1>;
+				function = LED_FUNCTION_LAN;
+				color = <LED_COLOR_ID_AMBER>;
+			};
+		};
+	};
+};
+
+&mmc0 {
+	pinctrl-names = "default", "state_uhs";
+	pinctrl-0 = <&sd_pins_default>;
+	pinctrl-1 = <&sd_pins_uhs>;
+	bus-width = <4>;
+	max-frequency = <50000000>;
+	cap-sd-highspeed;
+	vmmc-supply = <&reg_3p3v>;
+	vqmmc-supply = <&reg_3p3v>;
+	no-mmc;
+	no-sdio;
+	status = "okay";
+};
+
+&pcie0 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&pcie0_pins>;
+	max-link-width = <1>;
+	status = "okay";
+};
+
+&pcie1 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&pcie1_pins>;
+	max-link-width = <1>;
+	status = "okay";
+};
+
+&pwm {
+	pinctrl-names = "default";
+	pinctrl-0 = <&pwm_pins>;
+	status = "okay";
+};
+
+&pwm_pins {
+	mux {
+		function = "pwm";
+		groups = "pwm2_0";
+	};
+};
+
+&spi2 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&spi2_flash_pins>;
+	status = "okay";
+
+	flash@0 {
+		compatible = "jedec,spi-nor";
+		reg = <0>;
+		spi-max-frequency = <52000000>;
+		spi-tx-bus-width = <4>;
+		spi-rx-bus-width = <4>;
+
+		partitions {
+			compatible = "fixed-partitions";
+			#address-cells = <1>;
+			#size-cells = <1>;
+
+			partition@0 {
+				label = "bl2";
+				reg = <0x0 0x100000>;
+			};
+
+			partition@100000 {
+				label = "fip";
+				reg = <0x100000 0x100000>;
+			};
+
+			partition@200000 {
+				label = "factory";
+				reg = <0x200000 0x100000>;
+			};
+
+			partition@300000 {
+				label = "u-boot-env";
+				reg = <0x300000 0x100000>;
+			};
+		};
+	};
+};
+
+&ssusb {
+	vusb33-supply = <&reg_3p3v>;
+	status = "okay";
+	/*
+	 * 板载 4 口 hub 是 WCH CH634：USB2 侧枚举为 1a86:80a0，USB3 侧为
+	 * 1a86:80a1（手册默认 PID：A0h=USB2.0，A1h=USB3.0）。CH634 的 SS
+	 * 上行只走 SoC 的 U3 端口，一旦 U3 被关，整颗 hub 就只剩 USB2，
+	 * 下游 5G 模组被锁在 480Mbps。
+	 *
+	 * 早期 6.18 上直接启用 U3 会看到 SS hub 枚举后掉线、随后 xHCI
+	 * "HC died"，因此曾用 u3p-dis-msk=0x1 把 U3 关掉规避。掉线的
+	 * 诱因是链路进入 U1/U2/U3 低功耗后唤不回来：bootargs 里的
+	 * usbcore.autosuspend=-1 关掉 runtime autosuspend，配合
+	 * quirks 里给 CH634 加的 USB_QUIRK_NO_LPM（见
+	 * patches/kernel/generic/998-usb-core-quirks-...patch）。
+	 * 若刷机后仍复现 HC died，回滚方式见 docs/USB3-CH634.md。
+	 */
+	mediatek,u3p-dis-msk = <0x0>;
+};
+
+&tphyu3port0 {
+	status = "okay";
+};
+
+&uart0 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&uart0_pins>;
+	status = "okay";
+};
