@@ -1,0 +1,21 @@
+#!/bin/sh
+# 首次启动把时区设为北京时间（CST-8 / Asia/Shanghai）。
+#
+# 上游 mediatek/filogic 的默认值是 GMT0 + UTC，设备刷好之后：
+#   - 终端 date 显示的是 UTC，比北京时间慢 8 小时
+#   - LuCI 状态页、日志时间戳、防火墙规则生效时间全部偏移 8 小时
+# 系统时间本身由 NTP 同步是准的，缺的只是时区换算。
+#
+# 时区名走的是 POSIX TZ 字符串而不是 zoneinfo（OpenWrt 默认不带 tzdata），
+# 所以用 CST-8 而不是 Asia/Shanghai 的路径；zonename 只用于 LuCI 下拉框回显。
+# 另外把 /etc/TZ 一并写好，避免 sysntpd 重启前出现短暂的空时区。
+
+uci -q get system.@system[0] >/dev/null 2>&1 || exit 0
+
+uci set system.@system[0].timezone='CST-8'
+uci set system.@system[0].zonename='Asia/Shanghai'
+uci commit system
+
+echo 'CST-8' > /etc/TZ
+
+exit 0
