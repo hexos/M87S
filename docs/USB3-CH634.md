@@ -72,7 +72,10 @@ xhci 反复 port reset，最后 stop endpoint / abort 命令环超时。
 当前处理按这个假设做了三件事（同时都是低风险项）：
 
 1. **恢复 U3 端口**：`mediatek,u3p-dis-msk = <0x0>`。
-2. **关掉 runtime autosuspend**：bootargs 追加 `usbcore.autosuspend=-1`。
+2. **关掉 runtime autosuspend**：`files/etc/modules.d/20-usb-core` 内容为
+   `usbcore autosuspend=-1`。`usbcore` 在这套固件里是**模块**（kmodloader
+   从 `/etc/modules.d/` 逐行 modprobe），模块参数只能这样下发；写进
+   bootargs 的 `usbcore.autosuspend=-1` 对模块无效，别再用。
 3. **给 CH634 关 LPM**：`patches/kernel/generic/998-usb-core-quirks-add-wch-ch634-hub-no-lpm.patch`
    给 `1a86:80a0` 和 `1a86:80a1` 加 `USB_QUIRK_NO_LPM`，`usb_enable_lpm()`
    会直接返回，上行保持 U0。主线对 VL817 hub 也是这么处理的。
@@ -109,8 +112,8 @@ cat /sys/bus/usb/devices/2-1/power/u2_timeout   # 0
 2. 若第 1 步仍不稳（U3 端口在 probe 阶段就报 `clocks are not stable`），
    把 `&tphyu3port0` 的 `status` 改回 `disabled`。
 
-bootargs 和 quirks 补丁不用回滚：它们只在 U3 链路存在时起作用，U3 关掉
-后对 USB2 无影响。
+modules.d 里的 autosuspend 和 quirks 补丁不用回滚：它们只在 U3 链路存在
+时起作用，U3 关掉后对 USB2 无影响。
 
 ## 如果仍然复现
 

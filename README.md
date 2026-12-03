@@ -121,8 +121,8 @@ docs/                                   # 移植说明
   详见 [docs/TTYD-STATIC.md](docs/TTYD-STATIC.md)。
 - **USB3 依赖 NO_LPM quirk**：板载 WCH CH634 hub 的 SuperSpeed 上行在
   U1/U2 下会掉线并拖死 xHCI，因此默认启用 U3 端口，同时用
-  `usbcore.autosuspend=-1` 和 `USB_QUIRK_NO_LPM`（`1a86:80a0/80a1`）压住。
-  详见 [docs/USB3-CH634.md](docs/USB3-CH634.md)。
+  `files/etc/modules.d/20-usb-core` 里的 `usbcore autosuspend=-1` 和
+  `USB_QUIRK_NO_LPM`（`1a86:80a0/80a1`）压住。详见 [docs/USB3-CH634.md](docs/USB3-CH634.md)。
 
 ## 来源与许可
 

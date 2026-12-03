@@ -36,7 +36,7 @@
 
 	chosen {
 		bootargs = "console=ttyS0,115200n1 earlycon=uart8250,mmio32,0x11000000 \
-			    root=PARTLABEL=rootfs rootwait usbcore.autosuspend=-1";
+			    root=PARTLABEL=rootfs rootwait";
 		stdout-path = "serial0:115200n8";
 	};
 
@@ -249,10 +249,12 @@
 	 *
 	 * 早期 6.18 上直接启用 U3 会看到 SS hub 枚举后掉线、随后 xHCI
 	 * "HC died"，因此曾用 u3p-dis-msk=0x1 把 U3 关掉规避。掉线的
-	 * 诱因是链路进入 U1/U2/U3 低功耗后唤不回来：bootargs 里的
-	 * usbcore.autosuspend=-1 关掉 runtime autosuspend，配合
-	 * quirks 里给 CH634 加的 USB_QUIRK_NO_LPM（见
-	 * patches/kernel/generic/998-usb-core-quirks-...patch）。
+	 * 诱因是链路进入 U1/U2 低功耗后唤不回来，代码里做了两处防护：
+	 *   1) quirks 给 CH634 加 USB_QUIRK_NO_LPM
+	 *      （patches/kernel/generic/998-usb-core-quirks-...patch）
+	 *   2) files/etc/modules.d/20-usb-core 写 "usbcore autosuspend=-1"
+	 *      关掉 runtime autosuspend。注意 usbcore 是模块，参数必须走
+	 *      modules.d，写进 bootargs 不会生效。
 	 * 若刷机后仍复现 HC died，回滚方式见 docs/USB3-CH634.md。
 	 */
 	mediatek,u3p-dis-msk = <0x0>;
